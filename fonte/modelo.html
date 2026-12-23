@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- O navegador só deixa esta página falar com o ViaCEP. O arquivo não tem como sair. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://viacep.com.br; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Processador BPA - Rede Cuidar</title>
+<style>
+:root{color-scheme:light dark;--fundo:#f4f6f5;--papel:#fff;--tinta:#17231f;--suave:#586a63;--linha:#d5ddd9;--acao:#0b6b57;--acao-tinta:#fff;--marca:#e2f1ec;--aviso:#8a4b00;--aviso-fundo:#fdf0dc;--erro:#a3261c;--foco:#1b7fd1}
+@media (prefers-color-scheme:dark){:root{--fundo:#121816;--papel:#1a2220;--tinta:#e6edea;--suave:#9db0a8;--linha:#33403b;--acao:#5cc7ab;--acao-tinta:#08251d;--marca:#1e3a32;--aviso:#f3bd72;--aviso-fundo:#3a2a12;--erro:#ff9c90;--foco:#7dbcf0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 6px}h2{font-size:1.2rem;margin:0 0 4px}h3{font-size:1rem;margin:0 0 8px}
+p{margin:0 0 12px;max-width:75ch}.suave{color:var(--suave)}
+[hidden]{display:none!important}
+section{margin-top:36px}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--papel);border:1px solid var(--linha);border-radius:6px;padding:7px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acao)}button:disabled{opacity:.5;cursor:default}
+button.principal{background:var(--acao);color:var(--acao-tinta);border-color:var(--acao);font-weight:600;padding:10px 20px}
+input[type=text],input[type=search],select{background:var(--papel);border:1px solid var(--linha);border-radius:6px;padding:7px 10px;max-width:100%}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.solta{display:block;margin-top:20px;border:2px dashed var(--linha);border-radius:8px;padding:28px;text-align:center;background:var(--papel);cursor:pointer}
+.solta:hover,.solta.sobre{border-color:var(--acao);background:var(--marca)}
+.solta:focus-within{outline:3px solid var(--foco);outline-offset:2px}
+.solta input{position:absolute;opacity:0;width:1px;height:1px}
+.opcao{display:flex;gap:10px;align-items:flex-start;margin-top:14px;max-width:75ch}.opcao input{margin-top:5px}
+.aviso{background:var(--aviso-fundo);color:var(--aviso);border-radius:6px;padding:10px 14px;margin-top:14px;max-width:none}
+.erro{color:var(--erro);font-weight:600;margin-top:14px}
+.numeros{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 18px}
+.numeros div{display:flex;flex-direction:column}.numeros b{font-size:1.6rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.rolagem{overflow-x:auto;border:1px solid var(--linha);border-radius:8px;background:var(--papel)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--linha);vertical-align:top}
+th{color:var(--suave);font-weight:600;white-space:nowrap}tbody tr:last-child td{border-bottom:0}
+.cod{font-family:ui-monospace,Consolas,monospace;white-space:pre}
+.grupo{background:var(--papel);border:1px solid var(--linha);border-radius:8px;padding:16px;margin-top:12px}
+.grupo.resolvido{background:var(--marca)}
+.dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 20px;margin:0 0 12px}
+.dados div{min-width:0}.dados dt{color:var(--suave);font-size:.82rem}.dados dd{margin:0;overflow-wrap:anywhere}
+.sugestoes{list-style:none;margin:10px 0 0;padding:0}
+.sugestoes li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:7px 0;border-top:1px solid var(--linha)}
+.abas{display:flex;gap:4px;border-bottom:1px solid var(--linha);margin-top:12px;overflow-x:auto}
+.abas button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap}
+.abas button[aria-selected=true]{border-color:var(--acao);font-weight:600}
+.leitor{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+.lista{border:1px solid var(--linha);border-radius:8px;background:var(--papel);max-height:640px;overflow:auto}
+.lista button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--linha);border-radius:0;background:none;padding:9px 12px}
+.lista button:focus-visible{outline-offset:-3px}
+.lista button[aria-current=true]{background:var(--marca)}
+.lista small{color:var(--suave);display:block}
+.ficha{background:var(--papel);border:1px solid var(--linha);border-radius:8px;padding:18px}
+.ficha h3{margin-top:20px;padding-top:14px;border-top:1px solid var(--linha)}
+.ficha .dados dt span{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;display:block}
+.mudou{background:var(--marca);border-radius:4px;padding:4px 8px;margin:-4px -8px}
+.mudou del{color:var(--suave);display:block;font-size:.85rem}
+details summary{cursor:pointer;color:var(--suave)}
+@media (max-width:760px){.leitor{grid-template-columns:minmax(0,1fr)}.lista{max-height:300px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Processador BPA - Rede Cuidar</h1>
+<p class="suave">Corrige CEP, IBGE e código de logradouro do arquivo de exportação do BPA. O arquivo é lido aqui no seu navegador e não é enviado a nenhum servidor.</p>
+
+<label class="solta" id="solta"><input type="file" id="arquivo"><b id="rotulo">Escolher arquivo BPA</b><br><span class="suave">ou arraste para cá. O nome precisa começar com PA.</span></label>
+<label class="opcao"><input type="checkbox" id="usaViacep" checked><span>Consultar no ViaCEP os CEPs que não estão na tabela<br><span class="suave">Envia só o CEP. Na busca por rua, envia estado, cidade e nome da rua. Nome, CNS e os demais dados não são enviados.</span></span></label>
+<div id="erro" class="erro" role="alert"></div>
+
+<div id="resultado" hidden>
+<section aria-labelledby="t1">
+  <h2 id="t1">Resultado</h2>
+  <div class="numeros" id="numeros"></div>
+  <div id="avisos"></div>
+  <p id="andamento" class="suave" role="status"></p>
+  <button class="principal" id="baixar">Baixar arquivo tratado</button>
+</section>
+
+<section aria-labelledby="t2" id="secPend">
+  <h2 id="t2">CEPs para conferir</h2>
+  <p class="suave" id="pendTexto"></p>
+  <div class="barra" id="pendBarra"><button id="buscarTodos">Buscar sugestões pela rua para todos</button></div>
+  <div id="pendentes"></div>
+  <div class="barra"><button id="maisPend" hidden>Mostrar mais</button></div>
+</section>
+
+<section aria-labelledby="t3">
+  <h2 id="t3">O que mudou</h2>
+  <div id="mudancas"></div>
+  <div class="barra" id="navMud"></div>
+</section>
+
+<section aria-labelledby="t4">
+  <h2 id="t4">Leitor do arquivo</h2>
+  <p class="suave">Cada campo aparece com o nome do layout de exportação e a posição na linha.</p>
+  <div class="abas" role="tablist" aria-label="Arquivo mostrado">
+    <button role="tab" id="abaOrig" aria-controls="painel">Arquivo importado</button>
+    <button role="tab" id="abaFinal" aria-controls="painel">Arquivo para baixar</button>
+  </div>
+  <div id="painel" role="tabpanel">
+    <div class="barra">
+      <input type="search" id="busca" placeholder="Nome, CNS, CPF, CEP ou linha" aria-label="Procurar registro">
+      <label><input type="checkbox" id="soMud"> Só linhas alteradas</label>
+      <span class="suave" id="achados" role="status"></span>
+    </div>
+    <div class="leitor"><div><div class="lista" id="lista"></div><div class="barra" id="navLista"></div></div><div class="ficha" id="ficha"></div></div>
+  </div>
+</section>
+</div>
+</main>
+<script>/*REGRAS*/</script>
+<script>const DADOS = /*DADOS*/;</script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos.filter(f => f != null)); return e; };
+const n = x => x.toLocaleString('pt-BR');
+const tabela = new Map();
+for (const [ibge, ceps] of Object.entries(DADOS.ceps)) { let c = 0; for (const d of ceps.split(' ')) { c += parseInt(d, 36); tabela.set(String(c).padStart(8, '0'), ibge); } }
+const cidades = DADOS.municipios; // ibge -> "Nome/UF"
+const S = { nome: '', orig: null, eraUtf8: false, consultas: new Map(), escolhas: new Map(), sugestoes: new Map(), cidadeDigitada: new Map(), r: null, aba: 'final', sel: 0, pagLista: 0, pagMud: 0, maxPend: 20, ficouSem: 0, vez: 0 };
+
+// ---------- ViaCEP ----------
+async function viacep(caminho) {
+  const r = await fetch('https://viacep.com.br/ws/' + caminho.map(encodeURIComponent).join('/') + '/json/', { signal: AbortSignal.timeout(15000), credentials: 'omit' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function consultarCep(cep) {
+  const j = await viacep([cep]);
+  return j.erro || !j.ibge ? null : { ibge: j.ibge.slice(0, 6), rua: j.logradouro, bairro: j.bairro };
+}
+async function consultarFaltantes() {
+  const vez = S.vez, fila = S.r.consultar.slice(), total = fila.length;
+  S.ficouSem = 0;
+  if (!total || !$('usaViacep').checked) { $('andamento').textContent = ''; return; }
+  let feitos = 0, falhas = 0;
+  const trabalhar = async () => {
+    while (fila.length && vez === S.vez && $('usaViacep').checked && falhas < 5) {
+      const cep = fila.shift();
+      try { S.consultas.set(cep, await consultarCep(cep)); } catch { falhas++; S.ficouSem++; }
+      if (vez === S.vez) $('andamento').textContent = `Consultando o ViaCEP: ${n(++feitos)} de ${n(total)} CEPs`;
+    }
+  };
+  await Promise.all([trabalhar(), trabalhar(), trabalhar()]);
+  if (vez !== S.vez) return;
+  S.ficouSem += fila.length;
+  $('andamento').textContent = '';
+  recalcular();
+}
+async function buscarRua(g) {
+  const { cidade, uf } = cidadeDe(g), rua = BPA.nomeDaRua(g.endereco);
+  if (!cidade || !uf) return { erro: 'Informe a cidade e o estado para buscar.' };
+  if (rua.length < 3) return { erro: 'O endereço não tem um nome de rua para buscar. Digite o CEP, se souber.' };
+  try {
+    let achados = await viacep([uf, cidade, rua]);
+    if (!achados.length) {
+      const maior = rua.split(' ').sort((a, b) => b.length - a.length)[0];
+      if (maior !== rua && maior.length > 3) achados = await viacep([uf, cidade, maior]);
+    }
+    const b = BPA.semAcento(g.bairro);
+    const nota = x => (b && BPA.semAcento(x.bairro || '') === b ? 0 : 1);
+    return { lista: achados.filter(x => x.cep && x.ibge).sort((x, y) => nota(x) - nota(y)).slice(0, 8).map(x => ({ cep: BPA.soCep(x.cep), ibge: x.ibge.slice(0, 6), rua: x.logradouro, bairro: x.bairro })) };
+  } catch { return { erro: 'O ViaCEP não respondeu. Tente de novo em alguns minutos.' }; }
+}
+function cidadeDe(g) {
+  const t = S.cidadeDigitada.get(g.chave) ?? cidades[g.ibgeCidade] ?? '';
+  const [cidade, uf] = t.split('/').map(x => x.trim());
+  return { texto: t, cidade, uf: (uf || '').toUpperCase() };
+}
+
+// ---------- Fluxo ----------
+async function receber(arq) {
+  $('erro').textContent = '';
+  if (!arq) return;
+  const falha = m => { S.vez++; $('resultado').hidden = true; $('erro').textContent = m; };
+  if (!/^PA/i.test(arq.name)) return falha('Este arquivo não começa com "PA". Escolha o arquivo de exportação do BPA.');
+  const { linhas, eraUtf8 } = BPA.abrir(new Uint8Array(await arq.arrayBuffer()));
+  if (!linhas.length) return falha('O arquivo está vazio.');
+  Object.assign(S, { nome: arq.name, orig: linhas, eraUtf8, escolhas: new Map(), sugestoes: new Map(), cidadeDigitada: new Map(), aba: 'final', sel: linhas.length > 1 ? 1 : 0, pagLista: 0, pagMud: 0, maxPend: 20, ficouSem: 0 });
+  S.vez++;
+  $('rotulo').textContent = arq.name; $('busca').value = ''; $('soMud').checked = false; $('andamento').textContent = '';
+  $('resultado').hidden = false;
+  recalcular();
+  consultarFaltantes();
+}
+function recalcular() {
+  S.r = BPA.processar(S.orig, tabela, S.consultas, S.escolhas);
+  S.porLinha = new Map();
+  for (const m of S.r.mudancas) { if (!S.porLinha.has(m.i)) S.porLinha.set(m.i, {}); S.porLinha.get(m.i)[m.campo] = m; }
+  desenharResumo(); desenharPendentes(); desenharMudancas(); desenharLeitor();
+}
+const abertos = () => S.r.grupos.filter(g => !g.escolha);
+
+function desenharResumo() {
+  const r = S.r, regs = abertos().reduce((s, g) => s + g.linhas.length, 0);
+  const pct = r.registros ? (r.alteradas / r.registros * 100) : 0;
+  $('numeros').replaceChildren(...[[n(r.registros), 'registros individualizados'], [n(r.alteradas), 'linhas alteradas'], [pct.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%', 'do total'], [n(regs), 'registros para conferir']].map(([v, t]) => el('div', {}, el('b', { textContent: v }), el('span', { className: 'suave', textContent: t }))));
+  const av = [];
+  if (!S.orig[0].corpo.startsWith('01#BPA#')) av.push('A primeira linha não é o cabeçalho do BPA (01#BPA#). Confira se este é o arquivo certo.');
+  else if (S.orig[0].corpo.slice(25, 29) !== BPA.controle(S.orig)) av.push('O campo de controle do cabeçalho não bate com a soma dos procedimentos. O arquivo já chegou assim, e esta página não muda esse campo.');
+  if (S.eraUtf8) av.push('Este arquivo estava em UTF-8, como os baixados do site antigo. As posições foram realinhadas, e o novo arquivo sai no formato original (Latin-1).');
+  if (r.curtas.length) av.push(`${n(r.curtas.length)} linha(s) são mais curtas que o layout e não foram alteradas: ${r.curtas.slice(0, 15).map(i => i + 1).join(', ')}${r.curtas.length > 15 ? '…' : ''}.`);
+  if (S.ficouSem) av.push(`${n(S.ficouSem)} CEP(s) não puderam ser consultados no ViaCEP. Eles estão na lista para conferir.`);
+  $('avisos').replaceChildren(...av.map(t => el('p', { className: 'aviso', textContent: t })));
+  if (S.ficouSem) $('avisos').lastChild.append(' ', el('button', { textContent: 'Consultar de novo', onclick: () => { S.vez++; consultarFaltantes(); } }));
+}
+
+const EXPLICA = {
+  extinto: 'Este CEP não existe mais: a cidade passou a ter um CEP por rua. O IBGE foi acertado, falta escolher o CEP.',
+  vazio: 'O registro está sem CEP.',
+};
+function desenharPendentes() {
+  const gs = S.r.grupos, ab = abertos().length;
+  $('pendTexto').textContent = gs.length ? `${n(ab)} endereço(s) sem conferir, de ${n(gs.length)}. Registros com o mesmo endereço aparecem juntos. O que você não conferir sai no arquivo como está descrito em cada item.` : 'Todos os CEPs foram encontrados.';
+  $('pendBarra').hidden = !ab || !$('usaViacep').checked;
+  $('pendentes').replaceChildren(...gs.slice(0, S.maxPend).map(cartao));
+  $('maisPend').hidden = gs.length <= S.maxPend;
+}
+function cartao(g) {
+  const dl = el('dl', { className: 'dados' });
+  const d = (t, v, cod) => dl.append(el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v || 'em branco', className: cod ? 'cod' : '' })));
+  const ls = g.linhas.map(i => i + 1);
+  d(ls.length > 1 ? 'Linhas' : 'Linha', ls.slice(0, 8).join(', ') + (ls.length > 8 ? ` e mais ${n(ls.length - 8)}` : ''));
+  d('CEP no arquivo', g.cep, true); d('Rua', g.endereco); d('Número', [...g.numeros].slice(0, 6).join(', ')); d('Bairro', g.bairro); d('Município (IBGE)', cidades[g.ibge] ? `${cidades[g.ibge]} (${g.ibge})` : g.ibge);
+  const caixa = el('div', { className: 'grupo' + (g.escolha ? ' resolvido' : '') }, dl);
+  const escolher = e => { S.escolhas.set(g.chave, e); recalcular(); };
+
+  if (g.escolha) {
+    const t = g.escolha.manter ? 'Mantido como está no arquivo.' : `CEP ${fmtCep(g.escolha.cep)}, ${cidades[g.escolha.ibge] || g.escolha.ibge}.`;
+    caixa.append(el('div', { className: 'barra' }, el('b', { textContent: t }), el('button', { textContent: 'Desfazer', onclick: () => { S.escolhas.delete(g.chave); recalcular(); } })));
+    return caixa;
+  }
+  let texto = EXPLICA[g.tipo];
+  if (g.tipo === 'nome') texto = `CEP não encontrado, mas o endereço cita ${cidades[g.ibgeCidade]}. ` + (g.sugerido ? `Foi usado o CEP geral ${fmtCep(g.sugerido)} e o IBGE da cidade.` : 'Foi usado o IBGE da cidade; falta escolher o CEP, que lá é por rua.');
+  if (g.tipo === 'desconhecido') texto = g.naoConsultado ? 'CEP fora da tabela e ainda não consultado no ViaCEP. Sem escolha, fica como está.' : 'CEP não encontrado. Sem escolha, fica como está.';
+  if (g.tipo === 'vazio') texto += ' Sem escolha, continua em branco.';
+  caixa.append(el('p', { textContent: texto }));
+
+  const sug = S.sugestoes.get(g.chave), barra = el('div', { className: 'barra' });
+  if ($('usaViacep').checked) {
+    const cid = el('input', { type: 'text', value: cidadeDe(g).texto, placeholder: 'Cidade/UF', size: 20, oninput: e => S.cidadeDigitada.set(g.chave, e.target.value) });
+    cid.setAttribute('aria-label', 'Cidade e estado para a busca');
+    barra.append(cid, el('button', { textContent: 'Buscar pela rua', onclick: async e => { e.target.disabled = true; e.target.textContent = 'Buscando…'; const vez = S.vez, s = await buscarRua(g); if (vez === S.vez) { S.sugestoes.set(g.chave, s); desenharPendentes(); } } }));
+  }
+  const msg = el('span', { className: 'erro', style: 'margin:0' });
+  const cepIn = el('input', { type: 'text', inputMode: 'numeric', placeholder: 'Digitar CEP', size: 11, maxLength: 10 });
+  cepIn.setAttribute('aria-label', 'CEP correto');
+  const usar = async () => {
+    const c = BPA.soCep(cepIn.value);
+    if (!/^\d{8}$/.test(c)) { msg.textContent = 'O CEP precisa ter 8 números.'; return; }
+    let ibge = c === '29390000' || c === '29398000' ? null : tabela.get(c);
+    if (!ibge && c !== '29390000' && c !== '29398000') {
+      if (!$('usaViacep').checked) { msg.textContent = 'Este CEP não está na tabela. Ligue o ViaCEP para consultar.'; return; }
+      try { ibge = (await consultarCep(c))?.ibge; } catch { msg.textContent = 'O ViaCEP não respondeu. Tente de novo.'; return; }
+    }
+    if (!ibge) { msg.textContent = 'Este CEP não existe.'; return; }
+    escolher({ cep: c, ibge });
+  };
+  cepIn.onkeydown = e => { if (e.key === 'Enter') usar(); };
+  barra.append(cepIn, el('button', { textContent: 'Usar este CEP', onclick: usar }));
+  if (g.sugerido) barra.append(el('button', { textContent: 'Confirmar CEP geral', onclick: () => escolher({ cep: g.sugerido, ibge: g.ibgeCidade }) }));
+  barra.append(el('button', { textContent: 'Manter o original', onclick: () => escolher({ manter: true }) }), msg);
+  caixa.append(barra);
+  if (sug?.erro) caixa.append(el('p', { className: 'suave', textContent: sug.erro }));
+  else if (sug && !sug.lista.length) caixa.append(el('p', { className: 'suave', textContent: 'Nenhuma rua parecida nessa cidade.' }));
+  else if (sug) caixa.append(el('ul', { className: 'sugestoes' }, ...sug.lista.map(x => el('li', {}, el('button', { textContent: 'Usar', ariaLabel: 'Usar CEP ' + fmtCep(x.cep), onclick: () => escolher({ cep: x.cep, ibge: x.ibge }) }), el('span', { className: 'cod', textContent: fmtCep(x.cep) }), el('span', { textContent: x.rua ? [x.rua, x.bairro].filter(Boolean).join(', ') : 'CEP geral da cidade' }), el('span', { className: 'suave', textContent: cidades[x.ibge] || '' })))));
+  return caixa;
+}
+
+function paginas(onde, pag, total, ir) {
+  $(onde).replaceChildren(...(total > 1 ? [el('button', { textContent: 'Anterior', disabled: pag === 0, onclick: () => ir(pag - 1) }), el('span', { className: 'suave', textContent: `Página ${n(pag + 1)} de ${n(total)}` }), el('button', { textContent: 'Próxima', disabled: pag >= total - 1, onclick: () => ir(pag + 1) })] : []));
+}
+function desenharMudancas() {
+  const m = S.r.mudancas, POR = 50, tot = Math.ceil(m.length / POR);
+  S.pagMud = Math.max(0, Math.min(S.pagMud, tot - 1));
+  if (!m.length) $('mudancas').replaceChildren(el('p', { className: 'suave', textContent: 'Nenhuma linha precisou de correção.' }));
+  else {
+    const corpo = el('tbody', {}, ...m.slice(S.pagMud * POR, (S.pagMud + 1) * POR).map(x => el('tr', {},
+      el('td', {}, el('button', { textContent: n(x.i + 1), title: 'Ver no leitor', onclick: () => { S.aba = 'final'; S.sel = x.i; desenharLeitor(); $('ficha').scrollIntoView({ block: 'nearest' }); } })),
+      el('td', { textContent: BPA.NOME_CAMPO[x.campo] }), el('td', { className: 'cod', textContent: x.antes.trim() || 'em branco' }), el('td', { className: 'cod', textContent: x.depois }), el('td', { textContent: x.motivo }))));
+    $('mudancas').replaceChildren(el('div', { className: 'rolagem' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Linha', 'Campo', 'Antes', 'Depois', 'Motivo'].map(t => el('th', { textContent: t })))), corpo)));
+  }
+  paginas('navMud', S.pagMud, tot, p => { S.pagMud = p; desenharMudancas(); });
+}
+
+// ---------- Leitor ----------
+const fmtCep = c => c.length === 8 ? c.slice(0, 5) + '-' + c.slice(5) : c;
+function formatar(v, tipo) {
+  const t = v.trim();
+  if (!t) return '';
+  if (tipo === 'num' && /^\d+$/.test(t)) return String(Number(t));
+  if (tipo === 'dia' && /^\d{8}$/.test(t)) return `${t.slice(6)}/${t.slice(4, 6)}/${t.slice(0, 4)}`;
+  if (tipo === 'mes' && /^\d{6}$/.test(t)) return `${t.slice(4)}/${t.slice(0, 4)}`;
+  if (tipo === 'proc' && /^\d{10}$/.test(t)) return t.replace(/(..)(..)(..)(...)(.)/, '$1.$2.$3.$4-$5');
+  if (tipo === 'cep') return fmtCep(t);
+  if (tipo === 'ibge') return cidades[t] ? `${cidades[t]} (${t})` : t;
+  if (tipo && typeof tipo === 'object') return tipo[t] ? `${tipo[t]} (${t})` : t;
+  return t;
+}
+const linhasDaAba = () => S.aba === 'orig' ? S.orig : S.r.saida;
+function desenharLeitor() {
+  $('abaOrig').setAttribute('aria-selected', S.aba === 'orig'); $('abaFinal').setAttribute('aria-selected', S.aba !== 'orig');
+  $('painel').setAttribute('aria-labelledby', S.aba === 'orig' ? 'abaOrig' : 'abaFinal');
+  const ls = linhasDaAba(), q = BPA.semAcento($('busca').value.trim()), qn = q.replace(/[.\-\s/]/g, ''), so = $('soMud').checked, achou = [];
+  ls.forEach(({ corpo: l }, i) => {
+    if (so && !S.porLinha.has(i)) return;
+    if (!l.replace(/\x1a/g, '').trim()) return;
+    if (q && !(String(i + 1) === q || BPA.semAcento(l.slice(112, 142)).includes(q) || (/^\d{5,}$/.test(qn) && [l.slice(59, 74), l.slice(338, 349), l.slice(191, 199)].some(c => c.includes(qn))))) return;
+    achou.push(i);
+  });
+  const POR = 100, tot = Math.ceil(achou.length / POR);
+  S.pagLista = Math.max(0, Math.min(S.pagLista, tot - 1));
+  $('achados').textContent = `${n(achou.length)} linha(s)`;
+  $('lista').replaceChildren(...achou.slice(S.pagLista * POR, (S.pagLista + 1) * POR).map(i => {
+    const l = ls[i].corpo, t = l.slice(0, 2);
+    const titulo = i === 0 ? 'Cabeçalho' : t === '03' ? l.slice(112, 142).trim() || 'Sem nome' : t === '02' ? 'Consolidado' : 'Outra linha';
+    const sub = t === '03' && i ? `${formatar(l.slice(36, 44), 'dia')}, ${formatar(l.slice(49, 59), 'proc')}` : t === '02' ? formatar(l.slice(26, 36), 'proc') : '';
+    const b = el('button', { onclick: () => { S.sel = i; for (const x of $('lista').children) x.setAttribute('aria-current', x === b); desenharFicha(); } }, titulo, el('small', { textContent: `Linha ${n(i + 1)}${sub ? ', ' + sub : ''}${S.porLinha.has(i) ? ', alterada' : ''}` }));
+    b.setAttribute('aria-current', i === S.sel);
+    return b;
+  }));
+  paginas('navLista', S.pagLista, tot, p => { S.pagLista = p; desenharLeitor(); });
+  desenharFicha();
+}
+function desenharFicha() {
+  const i = S.sel, l = linhasDaAba()[i].corpo, t = l.slice(0, 2), mud = S.porLinha.get(i) || {};
+  const campo = ([nome, ini, fim, rotulo, tipo]) => {
+    const v = formatar(BPA.ler(l, [ini, fim]), tipo);
+    const c = Object.keys(BPA.POS).find(k => BPA.POS[k][0] === ini && t === '03' && i > 0), m = S.aba !== 'orig' && mud[c];
+    return el('div', { className: m ? 'mudou' : '' }, el('dt', {}, rotulo, el('span', { textContent: `${nome} ${ini}-${fim}` })), el('dd', {}, m ? el('del', { textContent: 'Antes: ' + (formatar(m.antes, tipo) || 'em branco') }) : null, v || el('span', { className: 'suave', textContent: ini > l.length ? 'não existe nesta linha' : 'em branco' })));
+  };
+  const f = [el('h2', { textContent: `Linha ${n(i + 1)}` })];
+  if (i === 0 && l.startsWith('01')) f.push(el('h3', { textContent: 'Cabeçalho' }), el('dl', { className: 'dados' }, ...BPA.CABECALHO.map(campo)));
+  else if (t === '03') for (const g of BPA.INDIVIDUAL) f.push(el('h3', { textContent: g.grupo }), el('dl', { className: 'dados' }, ...g.campos.map(campo)));
+  else if (t === '02') f.push(el('h3', { textContent: 'BPA consolidado' }), el('dl', { className: 'dados' }, ...BPA.CONSOLIDADO.map(campo)));
+  else f.push(el('p', { className: 'suave', textContent: 'Esta linha não segue nenhum dos tipos do layout.' }));
+  f.push(el('details', {}, el('summary', { textContent: 'Ver a linha como está no arquivo' }), el('div', { className: 'rolagem cod', style: 'padding:10px', textContent: l })));
+  $('ficha').replaceChildren(...f);
+}
+
+// ---------- Eventos ----------
+$('arquivo').onchange = e => { receber(e.target.files[0]); e.target.value = ''; };
+const solta = $('solta');
+for (const ev of ['dragover', 'drop']) document.addEventListener(ev, e => e.preventDefault());
+solta.ondragover = () => solta.classList.add('sobre'); solta.ondragleave = () => solta.classList.remove('sobre');
+solta.ondrop = e => { solta.classList.remove('sobre'); receber(e.dataTransfer.files[0]); };
+$('usaViacep').onchange = () => { if (!S.orig) return; S.vez++; recalcular(); consultarFaltantes(); };
+$('buscarTodos').onclick = async e => {
+  const vez = S.vez, gs = abertos().filter(g => !S.sugestoes.get(g.chave)?.lista); e.target.disabled = true;
+  for (let k = 0; k < gs.length && vez === S.vez; k++) {
+    e.target.textContent = `Buscando ${n(k + 1)} de ${n(gs.length)}`;
+    const s = await buscarRua(gs[k]); if (vez !== S.vez) break;
+    S.sugestoes.set(gs[k].chave, s);
+    if (/não respondeu/.test(s.erro || '')) break;
+  }
+  e.target.disabled = false; e.target.textContent = 'Buscar sugestões pela rua para todos'; if (S.r) desenharPendentes();
+};
+$('maisPend').onclick = () => { S.maxPend += 20; desenharPendentes(); };
+$('abaOrig').onclick = () => { S.aba = 'orig'; desenharLeitor(); }; $('abaFinal').onclick = () => { S.aba = 'final'; desenharLeitor(); };
+let espera; $('busca').oninput = () => { clearTimeout(espera); espera = setTimeout(() => { S.pagLista = 0; desenharLeitor(); }, 200); };
+$('soMud').onchange = () => { S.pagLista = 0; desenharLeitor(); };
+$('baixar').onclick = () => {
+  const url = URL.createObjectURL(new Blob([BPA.fechar(S.r.saida)], { type: 'application/octet-stream' }));
+  el('a', { href: url, download: S.nome.replace(/\.[^.]*$/, '') + '_editado.txt' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+</script>
+</body>
+</html>
